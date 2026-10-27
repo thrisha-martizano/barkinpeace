@@ -1,6 +1,6 @@
-CREATE TABLE IF NOT EXISTS activity_logs(
+CREATE TABLE IF NOT EXISTS activity_logs (
     activity_log_id INT AUTO_INCREMENT PRIMARY KEY,
-    user_id VARCHAR(255),
+    user_id INT, -- Changed to INT to match the users table
     user_email VARCHAR(255),
     activity_log_action VARCHAR(50) NOT NULL,
     activity_log_status ENUM('success','failed') DEFAULT 'success',
@@ -13,33 +13,25 @@ CREATE TABLE IF NOT EXISTS activity_logs(
     activity_log_created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- Table #3 users tablee
-
-CREATE TABLE IF NOT EXISTS users()
+-- Table #3 users table
+CREATE TABLE IF NOT EXISTS users (
     -- Primary Key for user table
     user_id INT AUTO_INCREMENT PRIMARY KEY,
 
-
     -- Initial User Details
     user_email VARCHAR(50) NOT NULL,
-    user_password VARCHAR(20) NOT NULL,
-    user_password VARCHAR(255) NOT NULL,
+    user_username VARCHAR(50) NOT NULL, -- Added missing username column
+    user_password VARCHAR(255) NOT NULL, -- Removed duplicate, kept 255 for bcrypt hashes
     user_role ENUM('admin', 'manager', 'user') NOT NULL DEFAULT 'user',
 
-
     -- User created timestamp default not null
-    user_created_at TIMESTAMP DEFAULT 
-        CURRENT_TIMESTAMP,
-
+    user_created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
     -- user updated timestamp
-    user_updated_at TIMESTAMP
-        DEFAULT CURRENT_TIMESTAMP 
-        ON UPDATE CURRENT_TIMESTAMP;
+    user_updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
 
-
-        INSERT INTO users
-(
+INSERT INTO users (
     user_email,
     user_username,
     user_password,
