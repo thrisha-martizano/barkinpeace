@@ -1,27 +1,5 @@
 <?php
-// Database Connection
-$host = 'localhost';
-$db = 'it3a_lab_db';
-$user = 'root';
-$pass = '';
-$charset = 'utf8mb4';
-
-$dsn = "mysql:host=$host; dbname=$db; charset=$charset";
-
-$options = [
-    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-    PDO::ATTR_EMULATE_PREPARES => false
-];
-
-try{
-    $pdo = new PDO($dsn, $user, $pass, $options);
-}catch(PDOException $e){
-    die("Database connection failed" . $e->getMessage());
-}
-
-// Session
-session_start();
+require_once '../../config/config.php';
 
 // Determine current section
 $section = $_GET['section'] ?? 'students';
@@ -392,10 +370,6 @@ if($section === 'borrow'){
     <hr>
     <?php if($section=='students'): ?>
     <h1>Students</h1>
-    <p>
-        <a href="./../auth/signout.php">Logout</a>
-    </p>
-
         <p>
          <a href="index.php?section=students&action=create">
                 Add Student
@@ -795,7 +769,8 @@ if($section === 'borrow'){
             </tbody>
         </table>
     <?php endif; ?>
-
+ 
+        <a href="./../auth/signout.php">Logout</a>
 </body>
 <?php if (isset($_SESSION['alert'])): ?>
     <script>
