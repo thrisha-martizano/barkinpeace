@@ -1,9 +1,12 @@
+
 <?php
 
-require_once '../../config/config.php';
-// require_once '../../config/functions.php';
 
+require_once '../../config/config.php';
+
+// Only admin users can access this page
 requireRole('admin');
+
 
 logActivity(
     $pdo,
@@ -11,8 +14,6 @@ logActivity(
     $_SESSION['user_email'],
     'view_activity_logs'
 );
-
-//  Get All Activity Logs
 
 $stmt = $pdo->query("
     SELECT
@@ -31,114 +32,146 @@ $stmt = $pdo->query("
 ");
 
 $activities = $stmt->fetchAll(PDO::FETCH_ASSOC);
+$totalActivities = count($activities);
 
 ?>
 
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-
     <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1"
-    >
-
-    <title>Activity Logs</title>
-
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>BarkInPeace | Admin Dashboard</title>
 </head>
-
 <body>
 
-    <h1>Activity Logs</h1>
+    <header>
+        <div>
+            <h1>BarkInPeace</h1>
+            <p>Dog Cemetery and Memorial Management System</p>
+        </div>
+        <a
+            href="../auth/signout.php" class="logout">
+            Logout
+        </a>
+    </header>
+    <main class="container">
 
-    <p>
-        <a href="./../auth/signout.php">Logout</a>
-    </p>
+        <section class="welcome">
+            <h2>Admin Dashboard</h2>
+            <p>
+                Welcome, <?= htmlspecialchars($_SESSION['user_email']) ?>!
+                Manage and monitor BarkInPeace system activities.
+            </p>
 
+        </section>
 
-    <table border="1">
+    <section class="summary">
+         <h3>Total Recorded Activities</h3>
+            <h2> <?= htmlspecialchars((string) $totalActivities) ?> </h2>
+    </section>
 
-        <thead>
+        <section class="table-container">
+            <h3>System Activity Logs</h3>
 
-            <tr>
-                <th>ID</th>
-                <th>User ID</th>
-                <th>Email</th>
-                <th>Action</th>
-                <th>Status</th>
-                <th>IP Address</th>
-                <th>User Agent</th>
-                <th>Date & Time</th>
-            </tr>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>User ID</th>
+                        <th>Email</th>
+                        <th>Action</th>
+                        <th>Status</th>
+                        <th>IP Address</th>
+                        <th>User Agent</th>
+                        <th>Date & Time</th>
+                    </tr>
+                </thead>
 
-        </thead>
+                <tbody>
 
+                    <?php if (!empty($activities)): ?>
+                        <?php foreach ($activities as $activity): ?>
 
-        <tbody>
+                            <tr>
+                                <td>
+                                    <?= htmlspecialchars(
+                                        (string) $activity['activity_log_id']
+                                    ) ?>
+                                </td>
 
-            <?php foreach ($activities as $activity): ?>
+                                <td>
+                                    <?= htmlspecialchars(
+                                        (string) ($activity['user_id'] ?? 'N/A')
+                                    ) ?>
+                                </td>
 
-                <tr>
+                                <td>
+                                    <?= htmlspecialchars(
+                                        $activity['user_email'] ?? 'N/A'
+                                    ) ?>
+                                </td>
 
-                    <td>
-                        <?= htmlspecialchars(
-                            $activity['activity_log_id']
-                        ) ?>
-                    </td>
+                                <td>
+                                    <?= htmlspecialchars(
+                                        $activity['activity_log_action']
+                                    ) ?>
+                                </td>
 
-                    <td>
-                        <?= htmlspecialchars(
-                            $activity['user_id']
-                        ) ?>
-                    </td>
+                                <td>
 
-                    <td>
-                        <?= htmlspecialchars(
-                            $activity['user_email']
-                        ) ?>
-                    </td>
+                                    <?php if (
+                                        $activity['activity_log_status'] === 'success'
+                                    ): ?>
 
-                    <td>
-                        <?= htmlspecialchars(
-                            $activity['activity_log_action']
-                        ) ?>
-                    </td>
+                                        <span class="success">
+                                            Success
+                                        </span>
 
-                    <td>
-                        <?= htmlspecialchars(
-                            $activity['activity_log_status']
-                        ) ?>
-                    </td>
+                                    <?php else: ?>
 
-                    <td>
-                        <?= htmlspecialchars(
-                            $activity['activity_log_ip_address']
-                        ) ?>
-                    </td>
+                                        <span class="failed">
+                                            Failed
+                                        </span>
 
-                    <td>
-                        <?= htmlspecialchars(
-                            $activity['activity_log_user_agent']
-                        ) ?>
-                    </td>
+                                    <?php endif; ?>
 
-                    <td>
-                        <?= htmlspecialchars(
-                            $activity['activity_log_created_at']
-                        ) ?>
-                    </td>
+                                </td>
 
-                </tr>
+                                <td>
+                                    <?= htmlspecialchars(
+                                        $activity['activity_log_ip_address'] ?? 'N/A'
+                                    ) ?>
+                                </td>
 
-            <?php endforeach; ?>
+                                <td>
+                                    <?= htmlspecialchars(
+                                        $activity['activity_log_user_agent'] ?? 'N/A'
+                                    ) ?>
+                                </td>
 
-        </tbody>
+                                <td>
+                                    <?= htmlspecialchars(
+                                        $activity['activity_log_created_at']
+                                    ) ?>
+                                </td>
+                            </tr>
 
-    </table>
+                        <?php endforeach; ?>
 
+                    <?php else: ?>
+
+                        <tr>
+                            <td colspan="8" class="empty">
+                                No activity records found.
+                            </td>
+                        </tr>
+
+                    <?php endif; ?>
+
+                </tbody>
+            </table>
+        </section>
+    </main>
 </body>
-
 </html>
