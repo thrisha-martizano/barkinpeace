@@ -1,355 +1,531 @@
+
 <?php
 require_once '../../config/config.php';
 
-// Determine current section
-$section = $_GET['section'] ?? 'students';
+requireRole('manager');
 
-// CRUD Operations
+// Record manager activity
+logActivity(
+    $pdo,
+    $_SESSION['user_id'],
+    $_SESSION['user_email'],
+    'view_manager_dashboard'
+);
+
+// Determine current section
+$section = $_GET['section'] ?? 'owners';
 $action = $_GET['action'] ?? '';
 
-//----------------------------------
-//Students
-//----------------------------------
+// ---DOG OWNERS ---
 
-//Fetch students
-if($section === 'students'){
+// Fetch Dog Owners
+if ($section === 'owners') {
     $stmt = $pdo->query("
         SELECT *
-        FROM students
-        ORDER by student_id DESC
-        ");
-
-        $students = $stmt->fetchAll();
-}
-
-// Create Student
-if($section==='students' && $action==='create'){
-    if($_SERVER['REQUEST_METHOD'] === 'POST'){
-        $firstName = trim($_POST['student_first_name'] ?? '');
-        $lastName = trim($_POST['student_last_name'] ?? '');
-        $course = trim($_POST['student_course'] ?? '');
-        if($firstName !== '' && $lastName !='' && $course !==''){
-
-        $sql=("
-            INSERT INTO students (
-                student_first_name,
-                student_last_name,
-                student_course
-            )
-            VALUES (?,?,?)
-        ");
-
-      $stmt = $pdo->prepare($sql);
-
-        $stmt->execute([
-            $firstName,
-            $lastName,
-            $course
-        ]);
-
-        $_SESSION['alert'] = 'Student Saved Successfully';
-
-        header("Location: index.php?section=students");
-        exit;
-
-
-        }
-    }
-
-}
-
-// Update Student
-if($section==='students' && $action==='update'){
-    $studentId = (int) ($_GET['id'] ?? 0);
-
-    // Retrieve Student Information
-    $stmt = $pdo->prepare("
-        SELECT *
-        FROM students
-        WHERE student_id = ?
+        FROM pet_owners
+        ORDER BY owner_id DESC
     ");
 
-    $stmt->execute([$studentId]);
-
-    $student = $stmt->fetch();
-
-    // Update Student Info
-    if($_SERVER['REQUEST_METHOD'] === 'POST'){
-        $firstName = trim($_POST['student_first_name'] ?? '');
-        $lastName = trim($_POST['student_last_name'] ?? '');
-        $course = trim($_POST['student_course'] ?? '');
-        if($firstName !== '' && $lastName !='' && $course !==''){
-
-        $sql = ("
-            UPDATE students
-            SET
-                student_first_name=?,
-                student_last_name=?,
-                student_course =?
-            WHERE student_id =?
-        ");
-
-      $stmt = $pdo->prepare($sql);
-
-        $stmt->execute([
-            $firstName,
-            $lastName,
-            $course,
-            $studentId
-        ]);
-
-         $_SESSION['alert'] = 'Student Update Successfully';
-
-        header("Location: index.php?section=students");
-        exit;
-
-
-        }
-    }
+    $owners = $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
+// Create Dog Owner
+if ($section === 'owners' && $action === 'create') {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $firstName = trim($_POST['owner_first_name'] ?? '');
+        $lastName = trim($_POST['owner_last_name'] ?? '');
+        $contact = trim($_POST['owner_contact_number'] ?? '');
+        $address = trim($_POST['owner_address'] ?? '');
 
-//--------------------------------
-// Books
-//--------------------------------
-
-if($section === 'books'){
-    $stmt = $pdo->query("
-        SELECT *
-        FROM books
-        ORDER by book_id DESC
-        ");
-
-        $books = $stmt->fetchAll();
-}
-
-// Create Book
-if($section==='books' && $action==='create'){
-    if($_SERVER['REQUEST_METHOD'] === 'POST'){
-        $bookTitle = trim($_POST['book_title'] ?? '');
-        $bookAuthor = trim($_POST['book_author'] ?? '');
-        $category = trim($_POST['book_category'] ?? '');
-        if($bookTitle !== '' && $bookAuthor !='' && $category !==''){
-
-        $sql=("
-            INSERT INTO books (
-                book_title,
-                book_author,
-                book_category
-            )
-            VALUES (?,?,?)
-        ");
-
-      $stmt = $pdo->prepare($sql);
-
-        $stmt->execute([
-            $bookTitle,
-            $bookAuthor,
-            $category
-        ]);
-
-         $_SESSION['alert'] = 'Book Saved Successfully';
-
-        header("Location: index.php?section=books");
-        exit;
-
-
-        }
-    }
-
-}
-
-// Update Books
-if($section==='books' && $action==='update'){
-    $book_id = (int) ($_GET['id'] ?? 0);
-
-    // Retrieve Student Information
-    $stmt = $pdo->prepare("
-        SELECT *
-        FROM books
-        WHERE book_id = ?
-    ");
-
-    $stmt->execute([$book_id]);
-
-    $book = $stmt->fetch();
-
-    // Update Book Info
-    if($_SERVER['REQUEST_METHOD'] === 'POST'){
-        $bookTitle = trim($_POST['book_title'] ?? '');
-        $bookAuthor = trim($_POST['book_author'] ?? '');
-        $category = trim($_POST['book_category'] ?? '');
-        if($bookTitle !== '' && $bookAuthor !='' && $category !==''){
-
-        $sql =("
-            UPDATE books
-            SET
-                book_title=?,
-                book_author=?,
-                book_category =?
-            WHERE book_id =?
-        ");
-
-      $stmt = $pdo->prepare($sql);
-
-        $stmt->execute([
-            $bookTitle,
-            $bookAuthor,
-            $category,
-            $book_id
-        ]);
-
-         $_SESSION['alert'] = 'Book Updated Successfully';
-
-        header("Location: index.php?section=books");
-        exit;
-
-
-        }
-    }
-}
-
-//--------------------------------
-// Borrow
-//--------------------------------
-
-// Fetch Borrow Records
-
-if($section === 'borrow'){
-    // Fetch Students for borrow form
-    $stmt=$pdo->query("
-        SELECT
-            student_id,
-            student_first_name,
-            student_last_name
-        FROM students
-        ORDER by student_last_name,student_first_name
-    ");
-    $students = $stmt->fetchAll();
-    // Fecth Books for borrow form
-
-    $stmt=$pdo->query("
-        SELECT
-            book_id,
-            book_title,
-            book_author
-        FROM books
-        ORDER by book_title
-    ");
-
-    $books = $stmt->fetchALL();
-
-        // Fetch Borrow Records for table
-    $stmt = $pdo->query("
-        SELECT
-            borrow.borrow_id,
-            borrow.borrow_date,
-            borrow.borrow_return_date,
-            students.student_first_name,
-            students.student_last_name,
-            books.book_title,
-            books.book_author
-        FROM borrow
-        INNER JOIN students
-            ON borrow.student_id = students.student_id
-        INNER JOIN books
-            ON borrow.book_id = books.book_id
-        ORDER BY borrow.borrow_id DESC
-
-    
-    ");
-
-    $borrows = $stmt->fetchAll();
-    
-
-
-}
-
-// Borrow a Book
- if($_SERVER['REQUEST_METHOD'] === 'POST'){
-        
-        $studentId = (int)($_POST['student_id'] ?? 0);
-        $bookId = (int)($_POST['book_id'] ?? 0);
-
-        if($studentId > 0 && $bookId > 0){
-            
-            // Check if student has an unreturned book
+        if ($firstName !== '' && $lastName !== '') {
             $stmt = $pdo->prepare("
-                SELECT borrow_id
-                FROM borrow
-                WHERE student_id=?
-                  AND borrow_return_date IS NULL
-                LIMIT 1
+                INSERT INTO pet_owners (
+                    owner_first_name,
+                    owner_last_name,
+                    owner_contact_number,
+                    owner_address
+                )
+                VALUES (?, ?, ?, ?)
             ");
 
-            $stmt->execute([$studentId]);
-            $studentBorrow = $stmt->fetch();
+            $stmt->execute([
+                $firstName,
+                $lastName,
+                $contact,
+                $address
+            ]);
 
-            if($studentBorrow){
-                $_SESSION['alert'] = 'This student cannot borrow another book because a previous book has not been returned';
-            } else {
-                
-                // Check if book is already returned
+            $_SESSION['alert'] = 'Dog Owner Saved Successfully';
+
+            header("Location: index.php?section=owners");
+            exit;
+        }
+    }
+}
+
+// Update Dog Owner
+if ($section === 'owners' && $action === 'update') {
+    $ownerId = (int)($_GET['id'] ?? 0);
+
+    $stmt = $pdo->prepare("
+        SELECT *
+        FROM pet_owners
+        WHERE owner_id = ?
+    ");
+
+    $stmt->execute([$ownerId]);
+    $owner = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    if (!$owner) {
+        $_SESSION['alert'] = 'Dog Owner not found';
+        header("Location: index.php?section=owners");
+        exit;
+    }
+
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $firstName = trim($_POST['owner_first_name'] ?? '');
+        $lastName = trim($_POST['owner_last_name'] ?? '');
+        $contact = trim($_POST['owner_contact_number'] ?? '');
+        $address = trim($_POST['owner_address'] ?? '');
+
+        if ($firstName !== '' && $lastName !== '') {
+            $stmt = $pdo->prepare("
+                UPDATE pet_owners
+                SET
+                    owner_first_name = ?,
+                    owner_last_name = ?,
+                    owner_contact_number = ?,
+                    owner_address = ?
+                WHERE owner_id = ?
+            ");
+
+            $stmt->execute([
+                $firstName,
+                $lastName,
+                $contact,
+                $address,
+                $ownerId
+            ]);
+
+            $_SESSION['alert'] = 'Dog Owner Updated Successfully';
+
+            header("Location: index.php?section=owners");
+            exit;
+        }
+    }
+}
+
+// DOGS----------------------------------
+
+// Fetch Dogs
+if ($section === 'dogs') {
+    $stmt = $pdo->query("
+        SELECT
+            dogs.*,
+            pet_owners.owner_first_name,
+            pet_owners.owner_last_name
+        FROM dogs
+        INNER JOIN pet_owners
+            ON dogs.owner_id = pet_owners.owner_id
+        ORDER BY dogs.dog_id DESC
+    ");
+
+    $dogs = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    // Fetch owners for the dog form
+    $stmt = $pdo->query("
+        SELECT *
+        FROM pet_owners
+        ORDER BY owner_last_name, owner_first_name
+    ");
+
+    $owners = $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+// Create Dog
+if ($section === 'dogs' && $action === 'create') {
+    // Fetch owners for the dropdown
+    $stmt = $pdo->query("
+        SELECT *
+        FROM pet_owners
+        ORDER BY owner_last_name, owner_first_name
+    ");
+
+    $owners = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $ownerId = (int)($_POST['owner_id'] ?? 0);
+        $dogName = trim($_POST['dog_name'] ?? '');
+        $breed = trim($_POST['dog_breed'] ?? '');
+        $gender = $_POST['dog_gender'] ?? '';
+        $dob = $_POST['dog_date_of_birth'] ?: null;
+
+        if (
+            $ownerId > 0 &&
+            $dogName !== '' &&
+            in_array($gender, ['Male', 'Female'], true)
+        ) {
+            $stmt = $pdo->prepare("
+                INSERT INTO dogs (
+                    owner_id,
+                    dog_name,
+                    dog_breed,
+                    dog_gender,
+                    dog_date_of_birth
+                )
+                VALUES (?, ?, ?, ?, ?)
+            ");
+
+            $stmt->execute([
+                $ownerId,
+                $dogName,
+                $breed,
+                $gender,
+                $dob
+            ]);
+
+            $_SESSION['alert'] = 'Dog Saved Successfully';
+
+            header("Location: index.php?section=dogs");
+            exit;
+        }
+    }
+}
+
+// Update Dog
+if ($section === 'dogs' && $action === 'update') {
+    $dogId = (int)($_GET['id'] ?? 0);
+
+    $stmt = $pdo->prepare("
+        SELECT *
+        FROM dogs
+        WHERE dog_id = ?
+    ");
+
+    $stmt->execute([$dogId]);
+    $dog = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    if (!$dog) {
+        $_SESSION['alert'] = 'Dog not found';
+        header("Location: index.php?section=dogs");
+        exit;
+    }
+
+    $stmt = $pdo->query("
+        SELECT *
+        FROM pet_owners
+        ORDER BY owner_last_name, owner_first_name
+    ");
+
+    $owners = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $ownerId = (int)($_POST['owner_id'] ?? 0);
+        $dogName = trim($_POST['dog_name'] ?? '');
+        $breed = trim($_POST['dog_breed'] ?? '');
+        $gender = $_POST['dog_gender'] ?? '';
+        $dob = $_POST['dog_date_of_birth'] ?: null;
+
+        if (
+            $ownerId > 0 &&
+            $dogName !== '' &&
+            in_array($gender, ['Male', 'Female'], true)
+        ) {
+            $stmt = $pdo->prepare("
+                UPDATE dogs
+                SET
+                    owner_id = ?,
+                    dog_name = ?,
+                    dog_breed = ?,
+                    dog_gender = ?,
+                    dog_date_of_birth = ?
+                WHERE dog_id = ?
+            ");
+
+            $stmt->execute([
+                $ownerId,
+                $dogName,
+                $breed,
+                $gender,
+                $dob,
+                $dogId
+            ]);
+
+            $_SESSION['alert'] = 'Dog Updated Successfully';
+
+            header("Location: index.php?section=dogs");
+            exit;
+        }
+    }
+}
+
+
+//BURIAL PLOTS----------------------------------
+
+// Fetch Burial Plots
+if ($section === 'plots') {
+    $stmt = $pdo->query("
+        SELECT
+            burial_plots.*,
+            cemetery_sections.section_name
+        FROM burial_plots
+        INNER JOIN cemetery_sections
+            ON burial_plots.section_id = cemetery_sections.section_id
+        ORDER BY cemetery_sections.section_name, burial_plots.plot_number
+    ");
+
+    $plots = $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+// BURIAL RECORDS----------------------------------
+
+// Fetch Burial Records
+if ($section === 'burials') {
+    $stmt = $pdo->query("
+        SELECT
+            burial_records.*,
+            dogs.dog_name,
+            pet_owners.owner_first_name,
+            pet_owners.owner_last_name,
+            burial_plots.plot_number,
+            cemetery_sections.section_name
+        FROM burial_records
+        INNER JOIN dogs
+            ON burial_records.dog_id = dogs.dog_id
+        INNER JOIN pet_owners
+            ON dogs.owner_id = pet_owners.owner_id
+        INNER JOIN burial_plots
+            ON burial_records.plot_id = burial_plots.plot_id
+        INNER JOIN cemetery_sections
+            ON burial_plots.section_id = cemetery_sections.section_id
+        ORDER BY burial_records.burial_id DESC
+    ");
+
+    $burials = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    // Fetch dogs for the burial form
+    $stmt = $pdo->query("
+        SELECT
+            dogs.dog_id,
+            dogs.dog_name,
+            pet_owners.owner_first_name,
+            pet_owners.owner_last_name
+        FROM dogs
+        INNER JOIN pet_owners
+            ON dogs.owner_id = pet_owners.owner_id
+        ORDER BY dogs.dog_name
+    ");
+
+    $dogs = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    // Fetch available plots
+    $stmt = $pdo->query("
+        SELECT
+            burial_plots.plot_id,
+            burial_plots.plot_number,
+            cemetery_sections.section_name
+        FROM burial_plots
+        INNER JOIN cemetery_sections
+            ON burial_plots.section_id = cemetery_sections.section_id
+        WHERE burial_plots.plot_status = 'Available'
+        ORDER BY cemetery_sections.section_name, burial_plots.plot_number
+    ");
+
+    $plots = $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+
+// Create Burial Record
+if ($section === 'burials' && $action === 'create') {
+    // Fetch dogs
+    $stmt = $pdo->query("
+        SELECT
+            dogs.dog_id,
+            dogs.dog_name,
+            pet_owners.owner_first_name,
+            pet_owners.owner_last_name
+        FROM dogs
+        INNER JOIN pet_owners
+            ON dogs.owner_id = pet_owners.owner_id
+        ORDER BY dogs.dog_name
+    ");
+
+    $dogs = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    // Fetch available plots
+    $stmt = $pdo->query("
+        SELECT
+            burial_plots.plot_id,
+            burial_plots.plot_number,
+            cemetery_sections.section_name
+        FROM burial_plots
+        INNER JOIN cemetery_sections
+            ON burial_plots.section_id = cemetery_sections.section_id
+        WHERE burial_plots.plot_status = 'Available'
+        ORDER BY cemetery_sections.section_name, burial_plots.plot_number
+    ");
+
+    $plots = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $dogId = (int)($_POST['dog_id'] ?? 0);
+        $plotId = (int)($_POST['plot_id'] ?? 0);
+        $burialDate = $_POST['burial_date'] ?? '';
+
+        if ($dogId > 0 && $plotId > 0 && $burialDate !== '') {
+            try {
+                $pdo->beginTransaction();
+
+                // Check if dog already has a burial record
                 $stmt = $pdo->prepare("
-                    SELECT borrow_id
-                    FROM borrow
-                    WHERE book_id=?
-                      AND borrow_return_date IS NULL
+                    SELECT burial_id
+                    FROM burial_records
+                    WHERE dog_id = ?
                     LIMIT 1
                 ");
 
-                $stmt->execute([$bookId]);
-                $bookBorrow = $stmt->fetch();
+                $stmt->execute([$dogId]);
+                $existingBurial = $stmt->fetch();
 
-                if($bookBorrow){
-                    $_SESSION['alert'] = 'This book cannot be borrowed because it has not been returned';
-                }else{
-                    
-                    // Create borrow record finally
-                    $stmt = $pdo->prepare("
-                        INSERT INTO borrow(
-                            student_id,
-                            book_id
-                        )
-                        VALUES(?,?)
-                    ");
+                // Check if plot is available
+                $stmt = $pdo->prepare("
+                    SELECT plot_id
+                    FROM burial_plots
+                    WHERE plot_id = ?
+                    AND plot_status = 'Available'
+                    FOR UPDATE
+                ");
 
-                    $stmt->execute([
-                        $studentId,
-                        $bookId
-                    ]);
+                $stmt->execute([$plotId]);
+                $availablePlot = $stmt->fetch();
 
-                    $_SESSION['alert'] = 'Book borrowed successfully';
+                if ($existingBurial) {
+                    throw new Exception('This dog already has a burial record.');
                 }
-            
+
+                if (!$availablePlot) {
+                    throw new Exception('This burial plot is no longer available.');
+                }
+
+                // Create burial record
+                $stmt = $pdo->prepare("
+                    INSERT INTO burial_records (
+                        dog_id,
+                        plot_id,
+                        burial_date,
+                        burial_status
+                    )
+                    VALUES (?, ?, ?, 'Scheduled')
+                ");
+
+                $stmt->execute([
+                    $dogId,
+                    $plotId,
+                    $burialDate
+                ]);
+
+                // Reserve the selected plot
+                $stmt = $pdo->prepare("
+                    UPDATE burial_plots
+                    SET plot_status = 'Reserved'
+                    WHERE plot_id = ?
+                ");
+
+                $stmt->execute([$plotId]);
+
+                $pdo->commit();
+
+                $_SESSION['alert'] = 'Burial Record Saved Successfully';
+
+            } catch (Exception $e) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+
+                $_SESSION['alert'] = $e->getMessage();
             }
-            header("Location: index.php?section=borrow");
+
+            header("Location: index.php?section=burials");
             exit;
         }
-        
     }
-// Return a Book
-   if($section==='borrow' && $action==='return'){
-        $borrowId = (int)($_GET['id'] ?? 0);
+}
 
-        
-            $stmt = $pdo->prepare("
-                UPDATE borrow
-                SET borrow_return_date=NOW()
-                WHERE borrow_id=?
-            ");
+// Complete Burial
+if ($section === 'burials' && $action === 'complete') {
+    $burialId = (int)($_GET['id'] ?? 0);
 
-            $stmt->execute([$borrowId]);
+    try {
+        $pdo->beginTransaction();
 
-            $_SESSION['alert'] = 'Book returned successfully';
-        
+        $stmt = $pdo->prepare("
+            SELECT plot_id, burial_status
+            FROM burial_records
+            WHERE burial_id = ?
+            FOR UPDATE
+        ");
 
-        header("Location: index.php?section=borrow");
-        exit;
+        $stmt->execute([$burialId]);
+        $burial = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$burial || $burial['burial_status'] !== 'Scheduled') {
+            throw new Exception('Burial record cannot be completed.');
+        }
+
+        // Update burial status
+        $stmt = $pdo->prepare("
+            UPDATE burial_records
+            SET burial_status = 'Completed'
+            WHERE burial_id = ?
+        ");
+
+        $stmt->execute([$burialId]);
+
+        // Mark plot as occupied
+        $stmt = $pdo->prepare("
+            UPDATE burial_plots
+            SET plot_status = 'Occupied'
+            WHERE plot_id = ?
+        ");
+
+        $stmt->execute([$burial['plot_id']]);
+
+        $pdo->commit();
+
+        $_SESSION['alert'] = 'Burial Completed Successfully';
+
+    } catch (Exception $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+
+        $_SESSION['alert'] = $e->getMessage();
     }
 
+    header("Location: index.php?section=burials");
+    exit;
+}
 
 
+// MEMORIALS ----------------------------------
+
+
+if ($section === 'memorials') {
+    $stmt = $pdo->query("
+        SELECT
+            memorials.*,
+            dogs.dog_name,
+            burial_records.burial_date
+        FROM memorials
+        INNER JOIN burial_records
+            ON memorials.burial_id = burial_records.burial_id
+        INNER JOIN dogs
+            ON burial_records.dog_id = dogs.dog_id
+        ORDER BY memorials.memorial_id DESC
+    ");
+
+    $memorials = $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
 
 ?>
 
@@ -358,427 +534,476 @@ if($section === 'borrow'){
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Library System</title>
+    <title>Paw-nderland Manager</title>
 </head>
+
 <body>
-    <h1>Simple Library System</h1>
+
+    <h1>BarkInPeace</h1>
+    <h2>Manager Dashboard</h2>
+
     <nav>
-        <a href="index.php?section=students">Students</a>
-        <a href="index.php?section=books">Books</a>
-        <a href="index.php?section=borrow">Borrow</a>
+        <a href="index.php?section=owners">Dog Owners</a> |
+        <a href="index.php?section=dogs">Dogs</a> |
+        <a href="index.php?section=plots">Burial Plots</a> |
+        <a href="index.php?section=burials">Burial Records</a> |
+        <a href="index.php?section=memorials">Memorials</a>
     </nav>
+
     <hr>
-    <?php if($section=='students'): ?>
-    <h1>Students</h1>
+    <!-- DOG OWNERS -->
+    <?php if ($section === 'owners'): ?>
+
+        <h2>Dog Owners</h2>
         <p>
-         <a href="index.php?section=students&action=create">
-                Add Student
-        </a>
+            <a href="index.php?section=owners&action=create">
+                Add Dog Owner
+            </a>
         </p>
 
-        <?php if($action==='create'): ?>
-            <h2>Add student</h2>
+        <?php if ($action === 'create'): ?>
+            <h3>Add Dog Owner</h3>
 
             <form method="POST">
                 <p>
-                    <label>First Name</label>
-                    <br>
-                    <input type="text"
-                            name="student_first_name"
-                            required
-                    />
-                </p>
-                <p>
-                    <label>Last Name</label>
-                    <br>
-                    <input type="text"
-                            name="student_last_name"
-                            required
-                    />
+                    <label>First Name</label><br>
+                    <input type="text" name="owner_first_name" required>
                 </p>
 
                 <p>
-                    <label>Course</label>
-                    <br>
-                    <input type="text"
-                            name="student_course"
-                            required
-                    />
+                    <label>Last Name</label><br>
+                    <input type="text" name="owner_last_name" required>
                 </p>
 
-                <button type="submit">
-                    Save
-                </button>
+                <p>
+                    <label>Contact Number</label><br>
+                    <input type="text" name="owner_contact_number">
+                </p>
 
-                <a href="index.php?section=students">
-                    Cancel
-                </a>
+                <p>
+                    <label>Address</label><br>
+                    <textarea name="owner_address"></textarea>
+                </p>
 
+                <button type="submit">Save</button>
+                <a href="index.php?section=owners">Cancel</a>
             </form>
-    <?php elseif($action==='update'): ?>
-                
-            <h2>Update Student</h2>
 
-            <form method="POST"> 
+        <?php elseif ($action === 'update' && isset($owner)): ?>
+
+            <h3>Update Dog Owner</h3>
+            <form method="POST">
                 <p>
-                    <label>First Name</label>
-                    <br>
-                    <input type="text" 
-                        name="student_first_name"
-                        value="<?= htmlspecialchars($student['student_first_name']) ?>"
-                        required
-                />
-                </p>
-                <p>
-                    <label>Last Name</label>
-                    <br>
-                    <input type="text" 
-                    name="student_last_name"
-                    value="<?= htmlspecialchars($student['student_last_name']) ?>"
-                    required
-                />
-                </p>
-                <p>
-                    <label>Course</label>
-                    <br>
-                    <input type="text" 
-                    name="student_course"
-                    value="<?= htmlspecialchars($student['student_course']) ?>"
-                    required
-                />
+                    <label>First Name</label><br>
+                    <input type="text"
+                        name="owner_first_name"
+                        value="<?= htmlspecialchars($owner['owner_first_name']) ?>"
+                        required>
                 </p>
 
-                <button type="submit">
-                    Update
-                </button>
+                <p>
+                    <label>Last Name</label><br>
+                    <input type="text"
+                        name="owner_last_name"
+                        value="<?= htmlspecialchars($owner['owner_last_name']) ?>"
+                        required>
+                </p>
 
-                <a href="index.php?section=students">
-                    Cancel
-                </a>
+                <p>
+                    <label>Contact Number</label><br>
+                    <input type="text"
+                        name="owner_contact_number"
+                        value="<?= htmlspecialchars($owner['owner_contact_number'] ?? '') ?>">
+                </p>
+
+                <p>
+                    <label>Address</label><br>
+                    <textarea name="owner_address"><?= htmlspecialchars($owner['owner_address'] ?? '') ?></textarea>
+                </p>
+
+                <button type="submit">Update</button>
+                <a href="index.php?section=owners">Cancel</a>
             </form>
+
         <?php else: ?>
+
             <table cellpadding="5">
                 <thead>
                     <tr>
                         <th>ID</th>
                         <th>First Name</th>
                         <th>Last Name</th>
-                        <th>Course</th>
-                        <th>Created At</th>
+                        <th>Contact Number</th>
+                        <th>Address</th>
                         <th>Actions</th>
                     </tr>
                 </thead>
+
                 <tbody>
-                    <?php foreach($students as $student): ?>
-                    <tr>
-                        <td>
-                            <?= htmlspecialchars($student['student_id']) ?>
-                        </td>
-                        <td>
-                            <?= htmlspecialchars($student['student_first_name']) ?>
-                        </td>
-                        <td>
-                            <?= htmlspecialchars($student['student_last_name']) ?>
-                        </td>
-                        <td>
-                            <?= htmlspecialchars($student['student_course']) ?>
-                        </td>
-                        <td>
-                            <?= htmlspecialchars($student['student_created_at']) ?>
-                        </td>
-                        <td>
-                            <a href ="index.php?section=students&action=update&id=<?= $student['student_id']?>">Edit</a>
-                            |
-                            <a>Delete</a>
-                        </td>
-                    </tr>
+                    <?php foreach ($owners as $owner): ?>
+                        <tr>
+                            <td><?= htmlspecialchars($owner['owner_id']) ?></td>
+                            <td><?= htmlspecialchars($owner['owner_first_name']) ?></td>
+                            <td><?= htmlspecialchars($owner['owner_last_name']) ?></td>
+                            <td><?= htmlspecialchars($owner['owner_contact_number'] ?? '') ?></td>
+                            <td><?= htmlspecialchars($owner['owner_address'] ?? '') ?></td>
+                            <td>
+                                <a href="index.php?section=owners&action=update&id=<?= $owner['owner_id'] ?>">Edit</a>
+                            </td>
+                        </tr>
                     <?php endforeach; ?>
                 </tbody>
             </table>
+
         <?php endif; ?>
 
-
     <?php endif; ?>
-    
-    <?php if($section==='books'): ?>
-        <h1>Books</h1>
-        <p>
-         <a href="index.php?section=books&action=create">
-                Add Book
-        </a>
-        </p>
 
-        <?php if($action==='create'): ?>
-            <h2>Add book</h2>
 
-            <form method="POST">
-                <p>
-                    <label>Book Title</label>
-                    <br>
-                    <input type="text"
-                            name="book_title"
-                            required
-                    />
-                </p>
-                <p>
-                    <label>Author</label>
-                    <br>
-                    <input type="text"
-                            name="book_author"
-                            required
-                    />
-                </p>
+    <!-- DOGS -->
+    <?php if ($section === 'dogs'): ?>
 
-                <p>
-                    <label>Category</label>
-                    <br>
-                    <input type="text"
-                            name="book_category"
-                            required
-                    />
-                </p>
-
-                <button type="submit">
-                    Save
-                </button>
-
-                <a href="index.php?section=books">
-                    Cancel
-                </a>
-
-            </form>
-    <?php elseif($action==='update'): ?>
-                
-            <h2>Update books</h2>
-
-            <form method="POST"> 
-                <p>
-                    <label>Book Title</label>
-                    <br>
-                    <input type="text" 
-                        name="book_title"
-                        value="<?= htmlspecialchars($book['book_title']) ?>"
-                        required
-                />
-                </p>
-                <p>
-                    <label>Author</label>
-                    <br>
-                    <input type="text" 
-                    name="book_author"
-                    value="<?= htmlspecialchars($book['book_author']) ?>"
-                    required
-                />
-                </p>
-                <p>
-                    <label>Category</label>
-                    <br>
-                    <input type="text" 
-                    name="book_category"
-                    value="<?= htmlspecialchars($book['book_category']) ?>"
-                    required
-                />
-                </p>
-
-                <button type="submit">
-                    Update
-                </button>
-
-                <a href="index.php?section=books">
-                    Cancel
-                </a>
-            </form>
-        <?php else: ?>
-            <table cellpadding="5" >
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Book Title</th>
-                        <th>Author</th>
-                        <th>Category</th>
-                        <th>Created At</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach($books as $book): ?>
-                    <tr>
-                        <td>
-                            <?= htmlspecialchars($book['book_id']) ?>
-                        </td>
-                        <td>
-                            <?= htmlspecialchars($book['book_title']) ?>
-                        </td>
-                        <td>
-                            <?= htmlspecialchars($book['book_author']) ?>
-                        </td>
-                        <td>
-                            <?= htmlspecialchars($book['book_category']) ?>
-                        </td>
-                        <td>
-                            <?= htmlspecialchars($book['book_created_at']) ?>
-                        </td>
-                        <td>
-                            <a href ="index.php?section=books&action=update&id=<?= $book['book_id']?>">Edit</a>
-                            |
-                            <a>Delete</a>
-                        </td>
-                    </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
-        <?php endif; ?>
-    <?php endif; ?>
-    
-    <?php if($section=='borrow'): ?>
-        <h1>Borrow</h1>
+        <h2>Dogs</h2>
 
         <p>
-            <a href="index.php?section=borrow&action=create">
-                Borrow a Book
+            <a href="index.php?section=dogs&action=create">
+                Register Dog
             </a>
         </p>
 
-        <?php if($action==='create'): ?>
-                <h3>Borrow a Book</h3>
-                <form method="POST">
-                    <p>
-                        <label>Student: </label>
-                        <br>
-                        <select name="student_id" required>
-                            <option value="">
-                                -- Select Student --
+        <?php if ($action === 'create'): ?>
+
+            <h3>Register Dog</h3>
+
+            <form method="POST">
+
+                <p>
+                    <label>Dog Owner</label><br>
+                    <select name="owner_id" required>
+                        <option value="">-- Select Owner --</option>
+
+                        <?php foreach ($owners as $owner): ?>
+                            <option value="<?= $owner['owner_id'] ?>">
+                                <?= htmlspecialchars(
+                                    $owner['owner_first_name'] . ' ' .
+                                    $owner['owner_last_name']
+                                ) ?>
                             </option>
+                        <?php endforeach; ?>
+                    </select>
+                </p>
 
-                            <?php foreach($students as $student): ?>
+                <p>
+                    <label>Dog Name</label><br>
+                    <input type="text" name="dog_name" required>
+                </p>
 
-                                <option value=" <?= $student['student_id'] ?>">
-                                    <?= htmlspecialchars(
-                                        $student['student_first_name'] 
-                                        . " " .
-                                        $student['student_last_name']
-                                    ) ?>
-                                </option>
+                <p>
+                    <label>Breed</label><br>
+                    <input type="text" name="dog_breed">
+                </p>
 
-                            <?php endforeach; ?>
+                <p>
+                    <label>Gender</label><br>
+                    <select name="dog_gender" required>
+                        <option value="">-- Select Gender --</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                    </select>
+                </p>
 
-                        </select>
-                    </p>
-                    
-                    <p>
-                        <label>Books: </label>
-                        <br>
-                        <select name="book_id" required>
-                            <option value="">
-                                -- Select Book --
+                <p>
+                    <label>Date of Birth</label><br>
+                    <input type="date" name="dog_date_of_birth">
+                </p>
+
+                <button type="submit">Save</button>
+                <a href="index.php?section=dogs">Cancel</a>
+
+            </form>
+
+        <?php elseif ($action === 'update' && isset($dog)): ?>
+
+            <h3>Update Dog Information</h3>
+
+            <form method="POST">
+
+                <p>
+                    <label>Dog Owner</label><br>
+                    <select name="owner_id" required>
+                        <?php foreach ($owners as $owner): ?>
+                            <option
+                                value="<?= $owner['owner_id'] ?>"
+                                <?= $owner['owner_id'] == $dog['owner_id'] ? 'selected' : '' ?>>
+                                <?= htmlspecialchars(
+                                    $owner['owner_first_name'] . ' ' .
+                                    $owner['owner_last_name']
+                                ) ?>
                             </option>
+                        <?php endforeach; ?>
+                    </select>
+                </p>
 
-                            <?php foreach($books as $book): ?>
+                <p>
+                    <label>Dog Name</label><br>
+                    <input type="text"
+                        name="dog_name"
+                        value="<?= htmlspecialchars($dog['dog_name']) ?>"
+                        required>
+                </p>
 
-                                <option value=" <?= $book['book_id'] ?>">
-                                    <?= htmlspecialchars(
-                                        $book['book_title'] 
-                                        . "  " .
-                                        $book['book_author']
-                                    ) ?>
-                                </option>
-                            <?php endforeach; ?>
+                <p>
+                    <label>Breed</label><br>
+                    <input type="text"
+                        name="dog_breed"
+                        value="<?= htmlspecialchars($dog['dog_breed'] ?? '') ?>">
+                </p>
 
-                        </select>
-                    </p>
+                <p>
+                    <label>Gender</label><br>
+                    <select name="dog_gender" required>
+                        <option value="Male" <?= $dog['dog_gender'] === 'Male' ? 'selected' : '' ?>>Male</option>
+                        <option value="Female" <?= $dog['dog_gender'] === 'Female' ? 'selected' : '' ?>>Female</option>
+                    </select>
+                </p>
 
-                    <button type="submit">
-                        Borrow
-                    </button>
-                    <a href = "index.php?section=borrow">
-                        Cancel
-                    </a>
-                </form>
-                
+                <p>
+                    <label>Date of Birth</label><br>
+                    <input type="date"
+                        name="dog_date_of_birth"
+                        value="<?= htmlspecialchars($dog['dog_date_of_birth'] ?? '') ?>">
+                </p>
+
+                <button type="submit">Update</button>
+                <a href="index.php?section=dogs">Cancel</a>
+
+            </form>
+
+        <?php else: ?>
+
+            <table cellpadding="5">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Dog Name</th>
+                        <th>Breed</th>
+                        <th>Gender</th>
+                        <th>Owner</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    <?php foreach ($dogs as $dog): ?>
+                        <tr>
+                            <td><?= htmlspecialchars($dog['dog_id']) ?></td>
+                            <td><?= htmlspecialchars($dog['dog_name']) ?></td>
+                            <td><?= htmlspecialchars($dog['dog_breed'] ?? '') ?></td>
+                            <td><?= htmlspecialchars($dog['dog_gender']) ?></td>
+                            <td>
+                                <?= htmlspecialchars(
+                                    $dog['owner_first_name'] . ' ' .
+                                    $dog['owner_last_name']
+                                ) ?>
+                            </td>
+                            <td>
+                                <a href="index.php?section=dogs&action=update&id=<?= $dog['dog_id'] ?>">Edit</a>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+
         <?php endif; ?>
-        <h2>Borrow Records</h2>
+
+    <?php endif; ?>
+
+
+    <!-- BURIAL PLOTS -->
+    <?php if ($section === 'plots'): ?>
+
+        <h2>Burial Plots</h2>
 
         <table cellpadding="5">
             <thead>
                 <tr>
-                    <th>Borrow ID</th>
-                    <th>Student Name</th>
-                    <th>Book</th>
-                    <th>Borrow Date</th>
-                    <th>Returned Date</th>
+                    <th>Plot ID</th>
+                    <th>Section</th>
+                    <th>Plot Number</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                <?php foreach ($plots as $plot): ?>
+                    <tr>
+                        <td><?= htmlspecialchars($plot['plot_id']) ?></td>
+                        <td><?= htmlspecialchars($plot['section_name']) ?></td>
+                        <td><?= htmlspecialchars($plot['plot_number']) ?></td>
+                        <td><?= htmlspecialchars($plot['plot_status']) ?></td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+
+    <?php endif; ?>
+
+
+    <!-- BURIAL RECORDS -->
+    <?php if ($section === 'burials'): ?>
+
+        <h2>Burial Records</h2>
+
+        <p>
+            <a href="index.php?section=burials&action=create">
+                Register Burial
+            </a>
+        </p>
+
+        <?php if ($action === 'create'): ?>
+
+            <h3>Register a Burial</h3>
+
+            <form method="POST">
+
+                <p>
+                    <label>Select Dog</label><br>
+                    <select name="dog_id" required>
+                        <option value="">-- Select Dog --</option>
+
+                        <?php foreach ($dogs as $dog): ?>
+                            <option value="<?= $dog['dog_id'] ?>">
+                                <?= htmlspecialchars(
+                                    $dog['dog_name'] . ' - ' .
+                                    $dog['owner_first_name'] . ' ' .
+                                    $dog['owner_last_name']
+                                ) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </p>
+
+                <p>
+                    <label>Available Burial Plot</label><br>
+                    <select name="plot_id" required>
+                        <option value="">-- Select Plot --</option>
+
+                        <?php foreach ($plots as $plot): ?>
+                            <option value="<?= $plot['plot_id'] ?>">
+                                <?= htmlspecialchars(
+                                    $plot['section_name'] . ' - ' .
+                                    $plot['plot_number']
+                                ) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </p>
+
+                <p>
+                    <label>Burial Date</label><br>
+                    <input type="date" name="burial_date" required>
+                </p>
+
+                <button type="submit">Save Burial Record</button>
+                <a href="index.php?section=burials">Cancel</a>
+
+            </form>
+
+        <?php endif; ?>
+
+        <h3>Burial Records List</h3>
+
+        <table cellpadding="5">
+            <thead>
+                <tr>
+                    <th>Burial ID</th>
+                    <th>Dog Name</th>
+                    <th>Owner</th>
+                    <th>Section</th>
+                    <th>Plot Number</th>
+                    <th>Burial Date</th>
                     <th>Status</th>
                     <th>Actions</th>
                 </tr>
             </thead>
 
             <tbody>
-                <?php foreach ($borrows as $borrow): ?>
+                <?php foreach ($burials as $burial): ?>
                     <tr>
-                        <td>
-                            <?= htmlspecialchars($borrow['borrow_id']) ?>
-                        </td>
-
+                        <td><?= htmlspecialchars($burial['burial_id']) ?></td>
+                        <td><?= htmlspecialchars($burial['dog_name']) ?></td>
                         <td>
                             <?= htmlspecialchars(
-                                $borrow['student_first_name']
-                                . " " .
-                                $borrow['student_last_name']
+                                $burial['owner_first_name'] . ' ' .
+                                $burial['owner_last_name']
                             ) ?>
                         </td>
-
+                        <td><?= htmlspecialchars($burial['section_name']) ?></td>
+                        <td><?= htmlspecialchars($burial['plot_number']) ?></td>
+                        <td><?= htmlspecialchars($burial['burial_date']) ?></td>
+                        <td><?= htmlspecialchars($burial['burial_status']) ?></td>
                         <td>
-                            <?= htmlspecialchars(
-                                $borrow['book_title']
-                                . " - " .
-                                $borrow['book_author']
-                            ) ?>
-                        </td>
-
-                        <td>
-                            <?= htmlspecialchars($borrow['borrow_date']) ?>
-                        </td>
-
-                        <td>
-                            <?php if ($borrow['borrow_return_date']): ?>
-                                <?= htmlspecialchars($borrow['borrow_return_date']) ?>
-                            <?php else: ?>
-                                Not Returned
-                            <?php endif; ?>
-                        </td>
-
-                        <td>
-                            <?php if ($borrow['borrow_return_date']): ?>
-                                Returned
-                            <?php else: ?>
-                                Borrowed
-                            <?php endif; ?>
-                        </td>
-
-                        <td>
-                            <?php if (!$borrow['borrow_return_date']): ?>
-                                <a 
-                                    href="index.php?section=borrow&action=return&id=<?= $borrow['borrow_id'] ?>"
-                                    onclick="return confirm('Mark this book as returned?');"
-                                >
-                                    Return Book
+                            <?php if ($burial['burial_status'] === 'Scheduled'): ?>
+                                <a
+                                    href="index.php?section=burials&action=complete&id=<?= $burial['burial_id'] ?>"
+                                    onclick="return confirm('Mark this burial as completed?');">
+                                    Complete Burial
                                 </a>
+                            <?php else: ?>
+                                Completed
                             <?php endif; ?>
                         </td>
                     </tr>
                 <?php endforeach; ?>
             </tbody>
         </table>
+
     <?php endif; ?>
- 
-        <a href="./../auth/signout.php">Logout</a>
+
+
+    <!-- MEMORIALS -->
+    <?php if ($section === 'memorials'): ?>
+
+        <h2>Dog Memorials</h2>
+
+        <table cellpadding="5">
+            <thead>
+                <tr>
+                    <th>Memorial ID</th>
+                    <th>Dog Name</th>
+                    <th>Burial Date</th>
+                    <th>Memorial Message</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                <?php foreach ($memorials as $memorial): ?>
+                    <tr>
+                        <td><?= htmlspecialchars($memorial['memorial_id']) ?></td>
+                        <td><?= htmlspecialchars($memorial['dog_name']) ?></td>
+                        <td><?= htmlspecialchars($memorial['burial_date']) ?></td>
+                        <td><?= htmlspecialchars($memorial['memorial_message'] ?? '') ?></td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+
+    <?php endif; ?>
+
+
+    <hr>
+
+    <p>
+        <a href="../auth/signout.php">Logout</a>
+    </p>
+
+    <?php if (isset($_SESSION['alert'])): ?>
+        <script>
+            alert(<?= json_encode($_SESSION['alert']) ?>);
+        </script>
+
+        <?php unset($_SESSION['alert']); ?>
+    <?php endif; ?>
+
 </body>
-<?php if (isset($_SESSION['alert'])): ?>
-    <script>
-        alert(<?=json_encode($_SESSION['alert']) ?>);
-    </script>
-
-    <?php unset($_SESSION['alert']); ?>
-
-<?php endif; ?>
-
 </html>
