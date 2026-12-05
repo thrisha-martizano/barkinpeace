@@ -173,5 +173,6 @@ $totalActivities = count($activities);
             </table>
         </section>
     </main>
+    
 </body>
 </html>
