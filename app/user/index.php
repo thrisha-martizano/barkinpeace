@@ -210,7 +210,6 @@ $memorials = $stmt->fetchAll(PDO::FETCH_ASSOC);
             <p>
                 <?= htmlspecialchars($memorial['memorial_message'] ?? '') ?>
             </p>
-
             <small>
                 Burial Date:
                 <?= htmlspecialchars($memorial['burial_date']) ?>
