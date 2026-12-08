@@ -4,7 +4,7 @@ require_once '../../config/config.php';
 
 requireRole('user');
 
-// Record user activity
+
 logActivity(
     $pdo,
     $_SESSION['user_id'],
