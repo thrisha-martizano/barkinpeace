@@ -776,7 +776,6 @@ if ($section === 'memorials') {
 
                 <button type="submit">Update</button>
                 <a href="index.php?section=dogs">Cancel</a>
-
             </form>
 
         <?php else: ?>
@@ -959,7 +958,6 @@ if ($section === 'memorials') {
         </table>
 
     <?php endif; ?>
-
 
     <!-- MEMORIALS -->
     <?php if ($section === 'memorials'): ?>

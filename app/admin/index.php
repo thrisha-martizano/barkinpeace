@@ -1,12 +1,9 @@
-
 <?php
-
 
 require_once '../../config/config.php';
 
 // Only admin users can access this page
 requireRole('admin');
-
 
 logActivity(
     $pdo,
@@ -73,7 +70,6 @@ $totalActivities = count($activities);
 
         <section class="table-container">
             <h3>System Activity Logs</h3>
-
             <table>
                 <thead>
                     <tr>
